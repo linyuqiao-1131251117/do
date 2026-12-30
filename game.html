@@ -22,7 +22,7 @@
       padding: 24px;
     }
 
-    /* 對應 123.png 上方的黑色矩形顯示框 */
+    /* 上方的黑色矩形顯示框 */
     .display-box {
       width: 280px;
       height: 360px;
@@ -48,9 +48,10 @@
       font-size: 16px;
       text-align: center;
       padding: 16px;
+      line-height: 1.5;
     }
 
-    /* 對應 123.png 下方的 1 2 3 按鈕列 */
+    /* 下方的 1 2 3 按鈕列 */
     .button-row {
       display: flex;
       justify-content: center;
@@ -88,6 +89,7 @@
       font-size: 14px;
       color: #555555;
       min-height: 20px;
+      text-align: center;
     }
   </style>
 </head>
@@ -113,8 +115,15 @@
   <audio id="audioPlayer"></audio>
 
   <script>
-    // 請將下方網址替換成您部署 Google Apps Script 後取得的「網頁應用程式網址」
+    // 1. 請將下方網址替換成您部署 Google Apps Script 後取得的「網頁應用程式網址」
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbynjl-DEvXoamNmWtfgXFzWCg_pcP3BYAFp87s8CmYsCztLzU1v_zJTehTI1hTEOnLC/exec";
+
+    // 2. 圖片路徑對應表（請確認與 GitHub 上的檔名、副檔名、大小寫完全一致）
+    const imageMap = {
+      "1": "./Doraemon.png",
+      "2": "./hellokitty.png",
+      "3": "./maruko.png"
+    };
 
     // 快取已載入的音檔資料，避免重複等待
     const audioCache = {};
@@ -132,7 +141,7 @@
       // 如果已有快取，直接顯示圖片與播放音效
       if (audioCache[id]) {
         const cached = audioCache[id];
-        showAndPlay(cached.imageFile, cached.title, cached.audioBase64, imgEl, placeholderEl, audioEl, statusEl);
+        showAndPlay(id, cached.imageFile, cached.title, cached.audioBase64, imgEl, placeholderEl, audioEl, statusEl);
         return;
       }
 
@@ -145,7 +154,7 @@
         if (data.status === "success") {
           // 存入快取
           audioCache[id] = data;
-          showAndPlay(data.imageFile, data.title, data.audioBase64, imgEl, placeholderEl, audioEl, statusEl);
+          showAndPlay(id, data.imageFile, data.title, data.audioBase64, imgEl, placeholderEl, audioEl, statusEl);
         } else {
           statusEl.textContent = "錯誤：" + data.message;
         }
@@ -155,20 +164,35 @@
       }
     }
 
-    function showAndPlay(imageFile, title, audioBase64, imgEl, placeholderEl, audioEl, statusEl) {
-      placeholderEl.style.display = "none";
-      imgEl.src = imageFile;
-      imgEl.alt = title;
-      imgEl.style.display = "block";
+    function showAndPlay(id, imageFile, title, audioBase64, imgEl, placeholderEl, audioEl, statusEl) {
+      const targetImage = imageMap[id] || imageFile;
 
+      // 每次先重置狀態與錯誤監聽
+      imgEl.onerror = () => {
+        imgEl.style.display = "none";
+        placeholderEl.style.display = "block";
+        placeholderEl.textContent = `找不到圖片：${targetImage}`;
+        statusEl.textContent = `圖片載入失敗，請確認 GitHub 上是否有 ${targetImage}（注意大小寫）`;
+      };
+
+      imgEl.onload = () => {
+        placeholderEl.style.display = "none";
+        imgEl.style.display = "block";
+        statusEl.textContent = `目前顯示：${title}`;
+      };
+
+      // 先顯示預設狀態再載入圖片
+      placeholderEl.style.display = "none";
+      imgEl.alt = title;
+      imgEl.src = targetImage;
+
+      // 播放音效
       audioEl.pause();
       audioEl.currentTime = 0;
       audioEl.src = audioBase64;
       audioEl.play().catch(err => {
         console.warn("音效播放被瀏覽器阻擋：", err);
       });
-
-      statusEl.textContent = `目前顯示：${title}`;
     }
   </script>
 
